@@ -31,6 +31,12 @@
           "remindersPermission": "Dashboard zeigt deine offenen Erinnerungen auf diesem iPhone an."
         }
       ]
-    ]
+    ],
+    "owner": "builtwithyr",
+    "extra": {
+      "eas": {
+        "projectId": "31347696-040f-482c-8a9a-107246daf984"
+      }
+    }
   }
 }
