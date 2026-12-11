@@ -2,6 +2,19 @@
 
 Persönliches iPhone-Dashboard. Ausgangspunkt ist [der vorhandene Expo Snack](https://snack.expo.dev/@builtwithyr/dashboard). Das Projekt übernimmt sein Layout, den Hell- und Dunkelmodus sowie die Portfolio- und GitHub-Kacheln. Die Portfolio-Kachel zeigt den Demo-Wert aus dem Snack. Die GitHub-Kachel ist weiterhin ein Platzhalter für eine spätere App-Funktion.
 
+## Web-App
+
+Öffne [Mein Dashboard](https://buildwithyr.github.io/Dashboard-Native/). In Safari am iPhone wählst du im Teilen-Menü **Zum Home-Bildschirm**. Wenn Safari **Als Web-App öffnen** anbietet, lass die Option aktiviert.
+
+Kalender und Erinnerungen verlinken im Browser zu iCloud.com. Akkustand, Stromsparmodus und der Haptiktest stehen in der nativen iOS-App zur Verfügung.
+
+GitHub Pages veröffentlicht nach jedem Push auf `main` automatisch den Expo-Web-Build aus `dist/`. Der Workflow lässt sich im Actions-Tab auch manuell starten. Der Basispfad in `app.json` entspricht dem Repository-Namen.
+
+```sh
+npm ci
+npm run build:web
+```
+
 ## Expo Go
 
 ```sh

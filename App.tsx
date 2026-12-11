@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { StatusBar } from 'expo-status-bar';
 import * as Haptics from 'expo-haptics';
 import {
-  AppState, Linking, Platform, Pressable, ScrollView, StyleSheet, Text, View, useColorScheme,
+  AppState, Linking, Platform, Pressable, ScrollView, StyleSheet, Text, View, useColorScheme, useWindowDimensions,
 } from 'react-native';
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
 import { canReadAppleData, readAppleData, type AppleResult, type AppleSection } from './src/apple';
@@ -10,6 +10,11 @@ import { useDeviceBattery } from './src/battery';
 
 const blue = '#195CCB';
 const green = '#34C759';
+const isWeb = Platform.OS === 'web';
+const iCloudUrls = {
+  calendar: 'https://www.icloud.com/calendar/',
+  reminders: 'https://www.icloud.com/reminders/',
+};
 const themes = {
   light: { bg: '#F2F2F7', card: '#FFFFFF', fg: '#161618', muted: '#575761', line: '#E5E5EA' },
   dark: { bg: '#101114', card: '#202126', fg: '#FFFFFF', muted: '#AEAEBA', line: '#393940' },
@@ -35,12 +40,12 @@ function Tile({ label, value, detail, color, theme }: {
   );
 }
 
-function Action({ title, onPress, disabled }: {
-  title: string; onPress: () => void; disabled?: boolean;
+function Action({ title, onPress, disabled, role = 'button' }: {
+  title: string; onPress: () => void; disabled?: boolean; role?: 'button' | 'link';
 }) {
   return (
     <Pressable
-      accessibilityRole="button"
+      accessibilityRole={role}
       accessibilityState={{ disabled }}
       disabled={disabled}
       onPress={onPress}
@@ -97,14 +102,26 @@ function ApplePanel({ section, theme }: { section: AppleSection; theme: Theme })
   return (
     <View style={[s.panel, { backgroundColor: theme.card }]}>
       <Text accessibilityRole="header" style={[s.section, { color: theme.fg }]}>{title}</Text>
-      {!canReadAppleData && (
+      {isWeb && (
+        <>
+          <Text style={{ color: theme.muted }}>
+            Das Dashboard kann im Browser keine iOS-Einträge lesen. Öffne deine synchronisierten Einträge direkt bei iCloud.
+          </Text>
+          <Action role="link" title={section === 'calendar' ? 'Kalender auf iCloud.com' : 'Erinnerungen auf iCloud.com'}
+            onPress={() => {
+              setError('');
+              void Linking.openURL(iCloudUrls[section]).catch(() => setError('iCloud konnte nicht geöffnet werden.'));
+            }} />
+        </>
+      )}
+      {!isWeb && !canReadAppleData && (
         <Text style={{ color: theme.muted }}>Verfügbar im eigenen iOS-Entwicklungsbuild.</Text>
       )}
       {loading && !result && <Text style={{ color: theme.muted }}>Wird geladen …</Text>}
       {error !== '' && (
         <>
           <Text style={{ color: theme.muted }} accessibilityLiveRegion="polite">{error}</Text>
-          <Action title="Erneut versuchen" onPress={() => void read(false)} disabled={loading} />
+          {!isWeb && <Action title="Erneut versuchen" onPress={() => void read(false)} disabled={loading} />}
         </>
       )}
       {result?.kind === 'permission' && (
@@ -136,6 +153,8 @@ function ApplePanel({ section, theme }: { section: AppleSection; theme: Theme })
 }
 
 function Dashboard() {
+  const { width } = useWindowDimensions();
+  const wide = isWeb && width >= 820;
   const dark = useColorScheme() === 'dark';
   const theme = dark ? themes.dark : themes.light;
   const { percent, lowPower } = useDeviceBattery();
@@ -168,33 +187,38 @@ function Dashboard() {
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: theme.bg }}>
       <StatusBar style={dark ? 'light' : 'dark'} />
-      <ScrollView contentContainerStyle={s.container}>
+      <ScrollView contentContainerStyle={[s.container, wide && s.wideContainer]}>
         <Text style={{ color: theme.muted }}>
           {date.toLocaleDateString('de-AT', { weekday: 'long', day: 'numeric', month: 'long' })}
         </Text>
         <Text accessibilityRole="header" style={[s.heading, { color: theme.fg }]}>Mein Dashboard</Text>
-        <Text style={{ color: theme.muted, marginBottom: 24 }}>Native iOS Preview</Text>
+        <Text style={{ color: theme.muted, marginBottom: 24 }}>{isWeb ? 'Web-App' : 'Native iOS Preview'}</Text>
 
-        <View style={s.row}>
-          <Tile label="Akkustand" value={percent === null ? '–' : `${percent} %`}
-            detail={lowPower ? 'Stromsparmodus' : percent === null ? 'Keine Akkudaten' : 'Live-Gerätedaten'}
-            color={green} theme={theme} />
-          <Tile label="Portfolio" value="63 SOL" detail="Solana · Demo" color="#AF52DE" theme={theme} />
+        <View style={wide && s.tileGrid}>
+          <View style={[s.row, wide && s.column]}>
+            <Tile label="Akkustand" value={percent === null ? '–' : `${percent} %`}
+              detail={isWeb ? 'Im Browser nicht verfügbar' : lowPower ? 'Stromsparmodus' :
+                percent === null ? 'Keine Akkudaten' : 'Live-Gerätedaten'}
+              color={green} theme={theme} />
+            <Tile label="Portfolio" value="63 SOL" detail="Solana · Demo" color="#AF52DE" theme={theme} />
+          </View>
+
+          <View style={[s.row, wide && s.column]}>
+            <Tile label="GitHub" value="Projekte" detail="Noch nicht verbunden" color={blue} theme={theme} />
+            <Tile label="Kalender" value={String(date.getDate())}
+              detail={date.toLocaleDateString('de-AT', { month: 'long' })}
+              color="#FF453A" theme={theme} />
+          </View>
         </View>
 
-        <View style={s.row}>
-          <Tile label="GitHub" value="Projekte" detail="Noch nicht verbunden" color={blue} theme={theme} />
-          <Tile label="Kalender" value={String(date.getDate())}
-            detail={date.toLocaleDateString('de-AT', { month: 'long' })}
-            color="#FF453A" theme={theme} />
+        <View style={wide && s.panelGrid}>
+          <View style={wide && s.panelColumn}><ApplePanel section="calendar" theme={theme} /></View>
+          <View style={wide && s.panelColumn}><ApplePanel section="reminders" theme={theme} /></View>
         </View>
-
-        <ApplePanel section="calendar" theme={theme} />
-        <ApplePanel section="reminders" theme={theme} />
 
         <View style={[s.panel, { backgroundColor: theme.card }]}>
           <Text accessibilityRole="header" style={[s.section, { color: theme.fg }]}>Native Funktionen</Text>
-          <Text style={{ color: theme.muted }}>Akku</Text>
+          {!isWeb && <Text style={{ color: theme.muted }}>Akku</Text>}
           {percent !== null && (
             <View accessibilityRole="progressbar" accessibilityLabel="Akkustand"
               accessibilityValue={{ min: 0, max: 100, now: percent }}
@@ -202,15 +226,20 @@ function Dashboard() {
               <View style={[s.track, { width: `${percent}%`, backgroundColor: green }]} />
             </View>
           )}
-          <Text style={{ color: theme.fg, marginTop: 16 }}>Taptic Engine testen</Text>
-          {Platform.OS !== 'ios' && <Text style={{ color: theme.muted }}>Am iPhone verfügbar.</Text>}
-          {lowPower && <Text style={{ color: theme.muted }}>Im Stromsparmodus pausiert.</Text>}
-          {hapticStyles.map(({ title, style }) => (
-            <Action key={title} title={title} onPress={() => void testHaptics(style)} disabled={!canTestHaptics} />
-          ))}
-          <Text style={{ color: theme.muted }} accessibilityLiveRegion="polite">
-            {hapticError ? 'Haptik konnte nicht ausgelöst werden.' : `Tests: ${clicks}`}
-          </Text>
+          {isWeb && <Text style={{ color: theme.muted }}>Akkustand, Stromsparmodus und Taptic Engine sind im nativen iOS-Build verfügbar.</Text>}
+          {!isWeb && (
+            <>
+              <Text style={{ color: theme.fg, marginTop: 16 }}>Taptic Engine testen</Text>
+              {Platform.OS !== 'ios' && <Text style={{ color: theme.muted }}>Am iPhone verfügbar.</Text>}
+              {lowPower && <Text style={{ color: theme.muted }}>Im Stromsparmodus pausiert.</Text>}
+              {hapticStyles.map(({ title, style }) => (
+                <Action key={title} title={title} onPress={() => void testHaptics(style)} disabled={!canTestHaptics} />
+              ))}
+              <Text style={{ color: theme.muted }} accessibilityLiveRegion="polite">
+                {hapticError ? 'Haptik konnte nicht ausgelöst werden.' : `Tests: ${clicks}`}
+              </Text>
+            </>
+          )}
         </View>
       </ScrollView>
     </SafeAreaView>
@@ -227,6 +256,11 @@ export default function App() {
 
 const s = StyleSheet.create({
   container: { width: '100%', maxWidth: 620, alignSelf: 'center', padding: 20, paddingTop: 16 },
+  wideContainer: { maxWidth: 960, paddingTop: 32 },
+  tileGrid: { flexDirection: 'row', gap: 12 },
+  column: { flex: 1, minWidth: 0 },
+  panelGrid: { flexDirection: 'row', gap: 12 },
+  panelColumn: { flex: 1, minWidth: 0 },
   heading: { fontSize: 32, fontWeight: '700', letterSpacing: -1, marginVertical: 6 },
   row: { flexDirection: 'row', gap: 12, marginBottom: 12 },
   tile: { flex: 1, padding: 16, borderRadius: 22, minHeight: 140, justifyContent: 'space-between', gap: 8 },

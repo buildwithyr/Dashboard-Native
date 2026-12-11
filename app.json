@@ -20,7 +20,8 @@
       "predictiveBackGestureEnabled": false
     },
     "web": {
-      "favicon": "./assets/favicon.png"
+      "favicon": "./public/dashboard-192.png",
+      "output": "single"
     },
     "scheme": "dashboard-native",
     "plugins": [
@@ -37,6 +38,9 @@
       "eas": {
         "projectId": "31347696-040f-482c-8a9a-107246daf984"
       }
+    },
+    "experiments": {
+      "baseUrl": "/Dashboard-Native"
     }
   }
 }
