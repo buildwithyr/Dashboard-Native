@@ -31,7 +31,8 @@
           "calendarPermission": "Dashboard zeigt deine kommenden Termine auf diesem iPhone an.",
           "remindersPermission": "Dashboard zeigt deine offenen Erinnerungen auf diesem iPhone an."
         }
-      ]
+      ],
+      "expo-status-bar"
     ],
     "owner": "builtwithyr",
     "extra": {
