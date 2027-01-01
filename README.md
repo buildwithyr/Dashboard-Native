@@ -22,7 +22,7 @@ npm ci
 npx expo start --go
 ```
 
-Scanne den QR-Code mit der iPhone-Kamera. Das iPhone braucht eine Expo-Go-Version, die SDK 56 unterstützt. Läuft das Projekt auf einem anderen Netzwerk, ist `npx expo start --go --tunnel` die kostenlose Alternative, sofern das Netzwerk den Tunnel zulässt. Der QR-Code gilt, solange Metro läuft.
+Scanne den QR-Code mit der iPhone-Kamera. Das iPhone braucht eine Expo-Go-Version, die SDK 58 unterstützt. Läuft das Projekt auf einem anderen Netzwerk, ist `npx expo start --go --tunnel` die kostenlose Alternative, sofern das Netzwerk den Tunnel zulässt. Der QR-Code gilt, solange Metro läuft.
 
 Expo Go kann Akkustand, Stromsparmodus und die drei Haptik-Stufen testen. iOS kann Haptik unter anderem im Stromsparmodus und bei deaktivierten Systemhaptiken unterdrücken. Kalender und Erinnerungen zeigen in Expo Go einen Hinweis zum Entwicklungsbuild.
 
